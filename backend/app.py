@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from werkzeug.exceptions import HTTPException, ServiceUnavailable
 from werkzeug.utils import secure_filename
 
 from config import Config
@@ -44,7 +45,9 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     def get_services() -> tuple[GeminiEmbedder, RAGAgent]:
         """Initialize external Gemini clients only when an API route needs them."""
         if not app.config.get("GEMINI_API_KEY"):
-            raise RuntimeError("GEMINI_API_KEY is missing. Add it to backend/.env and restart the server.")
+            raise ServiceUnavailable(
+                "AI service is not configured. Set GEMINI_API_KEY in the backend host's environment and redeploy."
+            )
         if "embedder" not in app.extensions:
             app.extensions["embedder"] = GeminiEmbedder(
                 app.config["GEMINI_API_KEY"], app.config["EMB_MODEL"], app.config["EMBED_BATCH_SIZE"])
@@ -61,6 +64,8 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     def handle_exception(error):
         logger.exception("Unhandled API error: %s", error)
         status = getattr(error, "code", 500)
+        if isinstance(error, HTTPException):
+            return jsonify({"error": error.description}), status
         if not isinstance(status, int) or status < 400:
             status = 500
         return jsonify({"error": str(error) if status < 500 else "An unexpected server error occurred."}), status

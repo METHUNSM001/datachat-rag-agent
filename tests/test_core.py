@@ -32,6 +32,35 @@ def test_text_parser_reads_utf8():
     assert parsed["dataframe"] is None
 
 
+def test_upload_without_gemini_key_returns_actionable_service_error(tmp_path):
+    from io import BytesIO
+
+    from app import create_app
+
+    app = create_app({
+        "TESTING": True,
+        "GEMINI_API_KEY": "",
+        "MAX_FILE_BYTES": 1024,
+        "MAX_FILE_MB": 1,
+        "UPLOAD_DIR": tmp_path / "uploads",
+        "CHROMA_DIR": tmp_path / "chroma",
+    })
+    client = app.test_client()
+    session_id = client.post("/api/session").get_json()["session_id"]
+
+    response = client.post(
+        "/api/upload",
+        data={"files": (BytesIO(b"sample document"), "sample.txt")},
+        headers={"X-Session-Id": session_id},
+        content_type="multipart/form-data",
+    )
+
+    assert response.status_code == 503
+    assert response.get_json()["error"] == (
+        "AI service is not configured. Set GEMINI_API_KEY in the backend host's environment and redeploy."
+    )
+
+
 def test_csv_stats_uses_safe_pandas_operations():
     import pandas as pd
     from services.tools import AgentTools
