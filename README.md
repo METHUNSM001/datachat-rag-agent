@@ -127,6 +127,17 @@ npm run dev
 
 Open http://localhost:5173.
 
+## Deploy a free demo
+
+The frontend can be deployed to Vercel, with the Flask API on Render's free web-service plan:
+
+1. In Render, create a Blueprint from this repository and use the root `render.yaml`. Set `GEMINI_API_KEY` in the Render service's environment settings using the replacement key. Do not put this key in Vercel or commit it to GitHub.
+2. After the Render service is live, copy its HTTPS URL and verify that `<URL>/api/health` responds.
+3. In Vercel, import this repository as a separate project and set its root directory to `frontend`.
+4. Add `VITE_API_URL` in the Vercel project's environment variables, using the Render service URL (without a trailing slash), then redeploy.
+
+The Render free service can sleep when idle and uses an ephemeral filesystem. Uploaded files and Chroma vectors may be lost after a restart or redeploy, and in-memory sessions are not durable. This setup is for demos; use persistent hosting and storage for production. Gemini API quotas or charges are separate from hosting.
+
 ## API
 
 All session-scoped endpoints except health require the `X-Session-Id` header. Create a session first.
