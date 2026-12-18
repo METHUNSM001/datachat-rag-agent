@@ -1,0 +1,7 @@
+DataChat Demo Company — Sales Notes
+
+The sales team tracks monthly sales by region and product. The sample sales table records the month, region, product, units sold, and revenue.
+
+Notebook sales are recorded in January and March. Pen sales are recorded in February. The North and South regions are tracked separately.
+
+The revenue column contains the recorded revenue amount for each row. The units_sold column contains the number of units sold for that row.
